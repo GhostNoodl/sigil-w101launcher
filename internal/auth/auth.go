@@ -30,8 +30,13 @@ type Options struct {
 	// SteamPatcher sets IsSteamPatcher in the auth request. Steam-linked
 	// accounts reject password logins without it (AccountClientMismatch).
 	SteamPatcher bool
-	DialTimeout  time.Duration
-	Retries      int // the login server intermittently drops new connections
+	// SteamID and SteamAuthTicket identify the Steam user for Steam
+	// installs (see internal/steam). The login server validates the ticket
+	// with Steam when IsSteamPatcher is set.
+	SteamID         string
+	SteamAuthTicket string
+	DialTimeout     time.Duration
+	Retries         int // the login server intermittently drops new connections
 }
 
 func (o *Options) defaults() {
@@ -87,9 +92,11 @@ func Login(ctx context.Context, opts Options) (*Session, error) {
 		steamPatcher = 1
 	}
 	err = login.NewClient(client).UserAuthenV3(&login.UserAuthenV3{
-		Rec1:           string(rec1),
-		Locale:         opts.Locale,
-		IsSteamPatcher: steamPatcher,
+		Rec1:            string(rec1),
+		Locale:          opts.Locale,
+		IsSteamPatcher:  steamPatcher,
+		SteamID:         opts.SteamID,
+		SteamAuthTicket: opts.SteamAuthTicket,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("sending auth request: %w", err)

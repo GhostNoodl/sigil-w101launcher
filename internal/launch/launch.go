@@ -16,8 +16,8 @@ import (
 	"github.com/GhostNoodl/sigil-w101launcher/internal/auth"
 )
 
-// steamAppID is Wizard101's app id on Steam (US / KingsIsle build).
-const steamAppID = "799960"
+// SteamAppID is Wizard101's app id on Steam (US / KingsIsle build).
+const SteamAppID = "799960"
 
 // IsSteamInstall reports whether the install is the Steam build of the game.
 func IsSteamInstall(installDir string) bool {
@@ -73,8 +73,8 @@ func Game(installDir, loginServer, locale, username string, session *auth.Sessio
 		// Steam-launched processes carry these in their environment; the
 		// client needs them to initialize steam_api for ticket auth.
 		cmd.Env = append(os.Environ(),
-			"SteamAppId="+steamAppID,
-			"SteamGameId="+steamAppID,
+			"SteamAppId="+SteamAppID,
+			"SteamGameId="+SteamAppID,
 		)
 	}
 

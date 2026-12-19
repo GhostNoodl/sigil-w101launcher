@@ -11,6 +11,7 @@ import (
 	"github.com/GhostNoodl/sigil-w101launcher/internal/config"
 	"github.com/GhostNoodl/sigil-w101launcher/internal/launch"
 	"github.com/GhostNoodl/sigil-w101launcher/internal/patch"
+	steamapi "github.com/GhostNoodl/sigil-w101launcher/internal/steam"
 )
 
 var errNoInstallDir = errors.New("Wizard101 install folder not found; choose it under Settings (or run 'sigil config set-dir <path>')")
@@ -80,14 +81,34 @@ func Play(ctx context.Context, cfg *config.Config, opts PlayOptions) error {
 
 	steam := launch.IsSteamInstall(cfg.InstallDir)
 
+	// Steam installs must prove the Steam user with an auth ticket. If one
+	// can't be obtained, still try the login so the server's own error is
+	// what the user sees, with the Steam problem logged just above it.
+	var ticket *steamapi.Ticket
+	if steam {
+		opts.logf("Requesting Steam auth ticket...")
+		var err error
+		ticket, err = steamapi.Open(cfg.InstallDir, launch.SteamAppID)
+		if err != nil {
+			opts.logf("Warning: no Steam ticket (%v); login will likely be rejected.", err)
+			ticket = &steamapi.Ticket{}
+		}
+	} else {
+		ticket = &steamapi.Ticket{}
+	}
+
 	opts.logf("Logging in as %s...", opts.Username)
 	session, err := auth.Login(ctx, auth.Options{
-		Server:       cfg.LoginServer,
-		Username:     opts.Username,
-		Password:     opts.Password,
-		Locale:       "English", // auth handshake locale; the client's -A arg uses cfg.Locale
-		SteamPatcher: steam,
+		Server:          cfg.LoginServer,
+		Username:        opts.Username,
+		Password:        opts.Password,
+		Locale:          "English", // auth handshake locale; the client's -A arg uses cfg.Locale
+		SteamPatcher:    steam,
+		SteamID:         ticket.SteamID,
+		SteamAuthTicket: ticket.Hex,
 	})
+	// Release Steam before the game starts and initializes it itself.
+	ticket.Close()
 	if err != nil {
 		return err
 	}

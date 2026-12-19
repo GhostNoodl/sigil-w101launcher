@@ -52,7 +52,7 @@ type State struct {
 }
 
 // Version is shown in the settings panel.
-const Version = "1.1.0"
+const Version = "1.1.1"
 
 // Run opens the launcher window and blocks until it is closed.
 func Run() error {
